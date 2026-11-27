@@ -23,6 +23,7 @@ import { ThermoSection } from './ThermoSection'
 
 const LEGACY_ORIGIN = '__legacy'
 const STEPS = ['Recepción', 'Palets', 'Calidad', 'Fotos', 'Resultado'] as const
+const MAX_PALLETS = 500
 
 export function ReceptionEditor() {
   const { id } = useParams()
@@ -128,7 +129,7 @@ export function ReceptionEditor() {
     .sort(byCaliberName)
 
   function setPalletCount(n: number) {
-    const count = Math.max(1, Math.min(60, n || 1))
+    const count = Math.max(1, Math.min(MAX_PALLETS, n || 1))
     const pallets = draft!.pallets.slice(0, count)
     while (pallets.length < count) pallets.push({ boxes: draft!.boxes_per_pallet, gross: '' })
     // las fotos de origen de palets que desaparecen se descartan
@@ -317,7 +318,7 @@ export function ReceptionEditor() {
               <input
                 type="number"
                 min={1}
-                max={60}
+                max={MAX_PALLETS}
                 value={draft.pallets.length}
                 onChange={(e) => setPalletCount(parseInt(e.target.value, 10))}
               />
