@@ -327,9 +327,7 @@ export function ReceptionEditor() {
                 pattern="[0-9]*"
                 value={palletCountText}
                 onChange={(e) => {
-                  const raw = e.target.value
-                  setPalletCountText(raw)
-                  if (raw !== '' && /^\d+$/.test(raw)) setPalletCount(Number(raw))
+                  setPalletCountText(e.target.value)
                 }}
                 onBlur={() => {
                   if (!palletCountText || !/^\d+$/.test(palletCountText)) {
