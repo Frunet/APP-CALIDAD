@@ -31,6 +31,7 @@ export function ReceptionEditor() {
   const { canReview, profile } = useAuth()
   const { enqueue } = useSync()
   const [draft, setDraft] = useState<ReceptionDraft | null>(id ? null : emptyDraft())
+  const [palletCountText, setPalletCountText] = useState('1')
   const [step, setStep] = useState(0)
   const [agreements, setAgreements] = useState<AgreementWithSupplier[]>([])
   const [loadedAgreement, setLoadedAgreement] = useState<string | null>(null)
@@ -54,6 +55,11 @@ export function ReceptionEditor() {
       })
       .catch(() => setError('No se pudo cargar la recepción.'))
   }, [id])
+
+  // Se mantiene separado para que en el móvil se pueda borrar el campo y escribir otra cantidad.
+  useEffect(() => {
+    if (draft) setPalletCountText(String(draft.pallets.length))
+  }, [draft?.id, draft?.pallets.length])
 
   // En una recepción nueva se preselecciona el primer producto activo.
   useEffect(() => {
@@ -319,8 +325,20 @@ export function ReceptionEditor() {
                 type="number"
                 min={1}
                 max={MAX_PALLETS}
-                value={draft.pallets.length}
-                onChange={(e) => setPalletCount(parseInt(e.target.value, 10))}
+                inputMode="numeric"
+                value={palletCountText}
+                onChange={(e) => {
+                  const raw = e.target.value
+                  setPalletCountText(raw)
+                  if (raw !== '' && /^\d+$/.test(raw)) setPalletCount(Number(raw))
+                }}
+                onBlur={() => {
+                  if (!palletCountText || !/^\d+$/.test(palletCountText)) {
+                    setPalletCountText(String(draft.pallets.length))
+                  } else {
+                    setPalletCount(Number(palletCountText))
+                  }
+                }}
               />
             </label>
             <label>
