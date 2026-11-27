@@ -322,10 +322,9 @@ export function ReceptionEditor() {
             <label>
               Nº de palets
               <input
-                type="number"
-                min={1}
-                max={MAX_PALLETS}
+                type="text"
                 inputMode="numeric"
+                pattern="[0-9]*"
                 value={palletCountText}
                 onChange={(e) => {
                   const raw = e.target.value
