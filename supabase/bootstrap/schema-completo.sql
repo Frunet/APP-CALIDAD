@@ -95,6 +95,7 @@ create table public.pallets (
   position integer not null,
   boxes integer not null default 0,
   gross_kg numeric(10,2),
+  pallet_number text,
   unique (reception_id, position)
 );
 

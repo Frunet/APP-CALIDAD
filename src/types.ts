@@ -124,6 +124,7 @@ export interface DefectDraft {
 }
 
 export interface PalletDraft {
+  number?: string
   boxes: string
   gross: string
 }

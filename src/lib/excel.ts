@@ -160,7 +160,7 @@ export async function exportRegisterXlsx(rows: RegisterReception[], filename: st
         proveedor: r.supplier_name,
         producto: r.product,
         lote: r.lot,
-        palet: p.position,
+        palet: p.pallet_number ?? p.position,
         cajas: p.boxes,
         bruto: p.gross_kg,
         tara: res.tare,

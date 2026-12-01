@@ -203,7 +203,7 @@ export function ReportPage() {
           <tbody>
             {results.map((r, i) => (
               <tr key={i}>
-                <td>{i + 1}</td>
+                <td>{d.pallets[i].number ?? i + 1}</td>
                 <td>{r.boxes}</td>
                 <td>{dash(d.pallets[i].gross)}</td>
                 <td>{r.valid ? r.net!.toFixed(1) : '—'}</td>
@@ -302,12 +302,12 @@ export function ReportPage() {
 
         <h2>Fotos de palets de origen</h2>
         <div className="report-photos">
-          {d.pallets.map((_, i) => {
+          {d.pallets.map((pallet, i) => {
             const ph = d.photos.filter((p) => p.kind === 'origin' && p.palletIndex === i)
             return (
               <div className="report-photo" key={i}>
                 <b>
-                  Palet {i + 1} · Fotos de origen ({ph.length})
+                  Palet {pallet.number ?? i + 1} · Fotos de origen ({ph.length})
                 </b>
                 {ph.length ? ph.map((p) => <img key={p.id} src={p.url} alt="" />) : <p className="muted">Sin foto de origen</p>}
               </div>

@@ -292,7 +292,7 @@ export async function buildPdf(items: PdfReception[], opts: PdfOptions): Promise
       headStyles: { fillColor: BRAND },
       head: [['Palet', 'Cajas', 'Bruto (kg)', 'Tara (kg)', 'Neto (kg)', 'Mínimo (kg)', 'Media caja', 'Estado']],
       body: results.map((r, i) => [
-        String(i + 1),
+        d.pallets[i].number ?? String(i + 1),
         String(r.boxes),
         dash(d.pallets[i].gross),
         r.tare.toFixed(1),
@@ -420,10 +420,10 @@ export async function buildPdf(items: PdfReception[], opts: PdfOptions): Promise
           .forEach((p, j) => wanted.push({ url: p.url, caption: `Defecto ${i + 1}: ${dash(x.name)} (${x.percent || '0'} %) · foto ${j + 1}` }))
       })
       thermoPhotos.forEach((p, j) => wanted.push({ url: p.url, caption: `Termógrafo · foto ${j + 1}` }))
-      d.pallets.forEach((_, i) => {
+      d.pallets.forEach((pallet, i) => {
         d.photos
           .filter((p) => p.kind === 'origin' && p.palletIndex === i)
-          .forEach((p, j) => wanted.push({ url: p.url, caption: `Palet ${i + 1} · origen · foto ${j + 1}` }))
+          .forEach((p, j) => wanted.push({ url: p.url, caption: `Palet ${pallet.number ?? i + 1} · origen · foto ${j + 1}` }))
       })
       ;(Object.keys(GENERAL_PHOTO_LABELS) as (keyof typeof GENERAL_PHOTO_LABELS)[]).forEach((k) => {
         d.photos

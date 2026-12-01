@@ -31,7 +31,7 @@ export interface RegisterReception {
   autoResult: string | null
   decision: string | null
   decisionNote: string
-  pallets: { position: number; boxes: number; gross_kg: number | null }[]
+  pallets: { position: number; pallet_number?: string | null; boxes: number; gross_kg: number | null }[]
   defects: { name: string; percent: number | null }[]
   photoCount: number
 }
@@ -45,7 +45,7 @@ export async function loadRegister(ids: string[]): Promise<RegisterReception[]> 
     const chunk = ids.slice(i, i + 50)
     const [rec, pal, def, pho] = await Promise.all([
       supabase.from('receptions').select('*, profiles:profiles!receptions_inspector_id_fkey(full_name)').in('id', chunk),
-      supabase.from('pallets').select('reception_id, position, boxes, gross_kg').in('reception_id', chunk).order('position'),
+      supabase.from('pallets').select('reception_id, position, pallet_number, boxes, gross_kg').in('reception_id', chunk).order('position'),
       supabase.from('defects').select('reception_id, name, percent').in('reception_id', chunk),
       supabase.from('photos').select('reception_id').in('reception_id', chunk),
     ])
@@ -87,7 +87,7 @@ export async function loadRegister(ids: string[]): Promise<RegisterReception[]> 
       })
     }
     for (const p of pal.data ?? []) {
-      byId.get(p.reception_id)?.pallets.push({ position: p.position, boxes: p.boxes, gross_kg: num(p.gross_kg) })
+      byId.get(p.reception_id)?.pallets.push({ position: p.position, pallet_number: p.pallet_number, boxes: p.boxes, gross_kg: num(p.gross_kg) })
     }
     for (const d of def.data ?? []) {
       byId.get(d.reception_id)?.defects.push({ name: d.name, percent: num(d.percent) })

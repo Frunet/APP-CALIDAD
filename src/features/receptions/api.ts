@@ -105,7 +105,7 @@ export async function signedUrls(paths: string[]): Promise<Record<string, string
 export async function loadReception(id: string): Promise<ReceptionDraft> {
   const [rec, pal, def, pho, thr] = await Promise.all([
     supabase.from('receptions').select('*, profiles:profiles!receptions_inspector_id_fkey(full_name)').eq('id', id).single(),
-    supabase.from('pallets').select('position, boxes, gross_kg').eq('reception_id', id).order('position'),
+    supabase.from('pallets').select('position, pallet_number, boxes, gross_kg').eq('reception_id', id).order('position'),
     supabase.from('defects').select('id, name, percent, defect_type_id').eq('reception_id', id),
     supabase.from('photos').select('id, kind, defect_id, pallet_position, storage_path').eq('reception_id', id).order('created_at'),
     supabase.from('thermographs').select('*').eq('reception_id', id).order('created_at'),
@@ -175,7 +175,7 @@ export async function loadReception(id: string): Promise<ReceptionDraft> {
               } satisfies ThermoStats),
       }),
     ),
-    pallets: (pal.data ?? []).map((p) => ({ boxes: s(p.boxes), gross: s(p.gross_kg) })),
+    pallets: (pal.data ?? []).map((p) => ({ number: p.pallet_number ?? undefined, boxes: s(p.boxes), gross: s(p.gross_kg) })),
     defects: defects.length ? defects : [{ id: newId(), defectTypeId: null, name: '', percent: '' }],
     photos: (pho.data ?? []).map((p) => ({
       id: p.id,
@@ -253,6 +253,7 @@ export async function saveReception(draft: ReceptionDraft): Promise<string> {
       draft.pallets.map((p, i) => ({
         reception_id: id,
         position: i + 1,
+        pallet_number: p.number ?? null,
         boxes: Math.round(toNumber(p.boxes) ?? 0),
         gross_kg: toNumber(p.gross),
       })),

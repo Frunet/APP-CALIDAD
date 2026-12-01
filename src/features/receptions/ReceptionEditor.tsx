@@ -18,12 +18,12 @@ import {
   saveReception,
   type AgreementWithSupplier,
 } from './api'
+import { MAX_PALLETS, mergeImportedPallets, readPalletWorkbook } from './palletImport'
 import { useSync } from './SyncContext'
 import { ThermoSection } from './ThermoSection'
 
 const LEGACY_ORIGIN = '__legacy'
 const STEPS = ['Recepción', 'Palets', 'Calidad', 'Fotos', 'Resultado'] as const
-const MAX_PALLETS = 500
 
 export function ReceptionEditor() {
   const { id } = useParams()
@@ -32,6 +32,11 @@ export function ReceptionEditor() {
   const { enqueue } = useSync()
   const [draft, setDraft] = useState<ReceptionDraft | null>(id ? null : emptyDraft())
   const [palletCountText, setPalletCountText] = useState('1')
+  const currentDraft = useRef(draft)
+  currentDraft.current = draft
+  const palletFile = useRef<HTMLInputElement>(null)
+  const [importing, setImporting] = useState(false)
+  const [importMessage, setImportMessage] = useState<{ text: string; error: boolean } | null>(null)
   const [step, setStep] = useState(0)
   const [agreements, setAgreements] = useState<AgreementWithSupplier[]>([])
   const [loadedAgreement, setLoadedAgreement] = useState<string | null>(null)
@@ -140,6 +145,27 @@ export function ReceptionEditor() {
     while (pallets.length < count) pallets.push({ boxes: draft!.boxes_per_pallet, gross: '' })
     // las fotos de origen de palets que desaparecen se descartan
     setDraft({ ...draft!, pallets, photos: draft!.photos.filter((p) => p.kind !== 'origin' || (p.palletIndex ?? 0) < count) })
+  }
+
+  async function importPallets(file: File) {
+    setImporting(true)
+    setImportMessage(null)
+    try {
+      const imported = await readPalletWorkbook(await file.arrayBuffer())
+      const latest = currentDraft.current
+      if (!latest || latest.id !== draft?.id) return
+      const pallets = mergeImportedPallets(latest, imported)
+      set('pallets', pallets)
+      setPalletCountText(String(pallets.length))
+      setImportMessage({
+        text: `Palets importados: ${imported.length}. Guarda la recepción para incluirlos en el control.`,
+        error: false,
+      })
+    } catch (e) {
+      setImportMessage({ text: e instanceof Error ? e.message : 'No se pudo importar el Excel.', error: true })
+    } finally {
+      setImporting(false)
+    }
   }
 
   const results = draft.pallets.map((p) => palletResult(p.boxes, p.gross, cfg))
@@ -377,12 +403,34 @@ export function ReceptionEditor() {
         <div className="card">
           <h2>Pesaje individual de palets</h2>
           <p className="muted">Tara total = (cajas × tara/caja) + tara palet + otras taras. Neto = bruto − tara.</p>
+          <div className="actions">
+            <input
+              ref={palletFile}
+              type="file"
+              accept=".xlsx"
+              hidden
+              onChange={(e) => {
+                const file = e.currentTarget.files?.[0]
+                e.currentTarget.value = ''
+                if (file) void importPallets(file)
+              }}
+            />
+            <button className="btn secondary" disabled={saving || importing || processing > 0} onClick={() => palletFile.current?.click()}>
+              {importing ? 'Importando…' : 'Importar Excel'}
+            </button>
+          </div>
+          <p className="muted">Archivo .xlsx con «N.º de palet» y «Peso bruto (kg)». Las fotos son opcionales.</p>
+          {importMessage && (
+            <div className={`result ${importMessage.error ? 'bad' : 'ok'}`} role={importMessage.error ? 'alert' : 'status'}>
+              {importMessage.text}
+            </div>
+          )}
           {draft.pallets.map((p, i) => {
             const r = results[i]
             return (
               <div className="pallet" key={i}>
                 <div className="pallet-head">
-                  <span>Palet {i + 1}</span>
+                  <span>Palet {p.number ?? i + 1}</span>
                   <span className="badge">{!r.valid ? 'Pendiente' : r.ok ? 'OK' : 'BAJO MÍNIMO'}</span>
                 </div>
                 <div className="pgrid">
@@ -416,7 +464,7 @@ export function ReceptionEditor() {
                     ? `Neto: ${r.net!.toFixed(1)} kg · Mínimo: ${r.minimum.toFixed(1)} kg · ${r.net! - r.minimum >= 0 ? '+' : ''}${(r.net! - r.minimum).toFixed(1)} kg`
                     : `Mínimo neto: ${r.minimum.toFixed(1)} kg`}
                 </div>
-                <label style={{ marginTop: 10 }}>Foto del palet de origen (palet {i + 1})</label>
+                <label style={{ marginTop: 10 }}>Foto del palet de origen (palet {p.number ?? i + 1})</label>
                 <PhotoPicker kind="origin" palletIndex={i} photos={draft.photos} onAdd={addPhotos} onRemove={removePhoto} onBusy={trackBusy} />
               </div>
             )
@@ -638,16 +686,16 @@ export function ReceptionEditor() {
             Siguiente →
           </button>
         )}
-        <button className="btn secondary" disabled={saving || processing > 0} onClick={() => save('draft')}>
+        <button className="btn secondary" disabled={saving || importing || processing > 0} onClick={() => save('draft')}>
           {saving ? 'Guardando…' : processing > 0 ? 'Procesando fotos…' : 'Guardar borrador'}
         </button>
         {step === STEPS.length - 1 && (
-          <button className="btn ok" disabled={saving || processing > 0} onClick={() => save('closed', true)}>
+          <button className="btn ok" disabled={saving || importing || processing > 0} onClick={() => save('closed', true)}>
             {canReview ? 'Cerrar y ver informe' : 'Cerrar recepción'}
           </button>
         )}
         {draft.id && (
-          <button className="btn danger" onClick={remove}>
+          <button className="btn danger" disabled={importing} onClick={remove}>
             Eliminar
           </button>
         )}
